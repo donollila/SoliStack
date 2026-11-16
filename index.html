@@ -500,9 +500,12 @@ const store={
   set(k,v){const j=JSON.stringify(v);try{localStorage.setItem(k,j)}catch(e){}
     try{window.webkit.messageHandlers.store.postMessage({k,v:j})}catch(e){}}};
 const haptic=k=>{try{window.webkit.messageHandlers.haptic.postMessage(k)}catch(e){}};
-/* ---------- subscription (only inside the iPhone app) ---------- */
+/* ---------- subscription (only inside the iPhone and Android apps) ---------- */
 const NATIVE_IAP=!!(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.iap);
-const LINKS={terms:'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/',privacy:'https://donoholdings.com/privacy'};
+const ANDROID=window.__PLATFORM==='android';
+const STORE_NAME=ANDROID?'Google Play':'the App Store',ACCOUNT=ANDROID?'Google Play account':'Apple Account',
+  MANAGE_AT=ANDROID?'your Google Play subscriptions':'your Apple Account settings';
+const LINKS={terms:ANDROID?'https://play.google.com/about/play-terms/':'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/',privacy:'https://donoholdings.com/privacy'};
 let ENT={known:false,active:!NATIVE_IAP};
 const iap=(action,extra)=>{try{window.webkit.messageHandlers.iap.postMessage(Object.assign({action},extra||{}))}catch(e){}};
 function openLink(url){if(NATIVE_IAP)iap('open',{url});else window.open(url,'_blank','noopener')}
@@ -1178,9 +1181,9 @@ function updatePaywall(){
   $('#pwPlan').textContent=ENT.loaded?'SoliTrio Annual · renews every year':'';
   $('#pwBuy').textContent=payBusy?'One moment…':!ENT.loaded?'Try again':trial?'Start free trial':'Subscribe';
   $('#pwBuy').disabled=payBusy;$('#pwRestore').disabled=payBusy;$('#pwCode').disabled=payBusy||!ENT.loaded;
-  $('#pwLegal').textContent=!ENT.loaded?'SoliTrio couldn’t reach the App Store. Check your connection and try again.':
-    trial?`Your ${ENT.trial.replace(/^(\d+) (day|week|month|year)s?$/,'$1-$2')} free trial starts today. When it ends, ${price} is charged to your Apple Account, then again every year until you cancel. Cancel at least 24 hours before the trial or a renewal ends to avoid being charged. Manage or cancel any time in your Apple Account settings.`:
-    `${price} is charged to your Apple Account when you confirm, then again every year until you cancel. Cancel at least 24 hours before your renewal date to avoid being charged. Manage or cancel any time in your Apple Account settings.`;
+  $('#pwLegal').textContent=!ENT.loaded?`SoliTrio couldn’t load the subscription from ${STORE_NAME}. Check your connection and try again.`+(ENT.problem?' Details: '+ENT.problem:''):
+    trial?`Your ${ENT.trial.replace(/^(\d+) (day|week|month|year)s?$/,'$1-$2')} free trial starts today. When it ends, ${price} is charged to your ${ACCOUNT}, then again every year until you cancel. Cancel at least 24 hours before the trial or a renewal ends to avoid being charged. Manage or cancel any time in ${MANAGE_AT}.`:
+    `${price} is charged to your ${ACCOUNT} when you confirm, then again every year until you cancel. Cancel at least 24 hours before your renewal date to avoid being charged. Manage or cancel any time in ${MANAGE_AT}.`;
   const wasHidden=$('#paywall').hidden;$('#paywall').hidden=!need;
   if(need&&wasHidden){stopAuto();stopReplay();cancelDrag();['#picker','#settings','#newSheet','#howSheet'].forEach(id=>$(id).hidden=true)}
   $('#secSub').hidden=false;
@@ -1190,7 +1193,7 @@ window.solitrioEntitlement=e=>{ENT=Object.assign({known:true},e);payBusy=false;u
 window.solitrioPurchaseResult=r=>{payBusy=false;updatePaywall();
   if(r==='failed')toast('The purchase didn’t go through. Please try again.');
   else if(r==='pending')toast('Your purchase is waiting for approval.');
-  else if(r==='nothing')toast('No active subscription was found for this Apple Account.');
+  else if(r==='nothing')toast(`No active subscription was found for this ${ACCOUNT}.`);
   else if(r==='restored')toast('Your subscription is restored.');
   else if(r==='redeemed')toast('Your offer code is applied. Enjoy SoliTrio!')};
 $('#pwBuy').onclick=()=>{if(payBusy)return;if(!ENT.loaded){iap('reload');payBusy=true;updatePaywall();return}payBusy=true;updatePaywall();iap('buy')};
@@ -1199,6 +1202,10 @@ $('#subRestore').onclick=()=>{iap('restore')};
 $('#subManage').onclick=()=>{iap('manage')};
 $('#pwCode').onclick=()=>{if(!payBusy)iap('redeem')};
 $('#subCode').onclick=()=>{iap('redeem')};
+if(ANDROID){/* Google Play has no offer codes like SAVE3FOR2026, so hide those buttons. */
+  [$('#subCode'),$('#pwCode')].forEach(b=>{if(b){b.hidden=true;const s=b.previousElementSibling;if(s&&s.tagName==='SPAN')s.hidden=true}})}
+/* Android back button: close the open sheet, if any (the paywall stays). */
+window.solitrioBack=()=>{for(const id of ['#settings','#newSheet','#howSheet','#picker','#win']){const el=$(id);if(el&&!el.hidden){if(id==='#win')return false;el.hidden=true;return true}}return false};
 if(NATIVE_IAP){$('#secSub').hidden=false;iap('ready')}
 $('#gameBtn').onclick=()=>{if(dealing)return;drawPicker();$('#picker').hidden=false};
 applyLook();
