@@ -505,7 +505,7 @@ const NATIVE_IAP=!!(window.webkit&&window.webkit.messageHandlers&&window.webkit.
 const ANDROID=window.__PLATFORM==='android';
 const STORE_NAME=ANDROID?'Google Play':'the App Store',ACCOUNT=ANDROID?'Google Play account':'Apple Account',
   MANAGE_AT=ANDROID?'your Google Play subscriptions':'your Apple Account settings';
-const LINKS={terms:ANDROID?'https://donoholdings.com/terms/':'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/',privacy:'https://donoholdings.com/privacy'};
+const LINKS={terms:ANDROID?'https://donoholdings.com/terms/':'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/',privacy:'https://donoholdings.com/privacy/'};
 let ENT={known:false,active:!NATIVE_IAP};
 const iap=(action,extra)=>{try{window.webkit.messageHandlers.iap.postMessage(Object.assign({action},extra||{}))}catch(e){}};
 function openLink(url){if(NATIVE_IAP)iap('open',{url});else window.open(url,'_blank','noopener')}
