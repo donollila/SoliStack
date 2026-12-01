@@ -288,6 +288,7 @@ body.busy #board{opacity:.55;transition:opacity .2s}
       <p class="substatus" id="subStatus"></p>
       <div class="btnrow"><button type="button" id="subManage">Manage subscription</button><button type="button" id="subRestore">Restore purchases</button></div>
       <button type="button" id="subCode">Redeem an offer code</button>
+      <button type="button" id="subRate">Rate SoliTrio</button>
       <p class="pw-links"><button type="button" class="link" data-link="terms">Terms of Use</button><span aria-hidden="true">·</span><button type="button" class="link" data-link="privacy">Privacy Policy</button></p>
     </section>
     <button type="button" id="closeSettings" class="primary">Done</button>
@@ -509,6 +510,18 @@ const LINKS={terms:ANDROID?'https://donoholdings.com/terms/':'https://www.apple.
 let ENT={known:false,active:!NATIVE_IAP};
 const iap=(action,extra)=>{try{window.webkit.messageHandlers.iap.postMessage(Object.assign({action},extra||{}))}catch(e){}};
 function openLink(url){if(NATIVE_IAP)iap('open',{url});else window.open(url,'_blank','noopener')}
+/* Rating prompt (apps only): ask after 5 real wins, then every 10 more, until they tap Rate SoliTrio.
+   The store decides whether its rating box actually shows (Apple: at most 3 times a year). */
+const RATE_KEY='fts-rate';
+let rateState=null;
+function countWinForRating(){
+  if(!NATIVE_IAP)return;
+  if(!rateState)rateState=store.get(RATE_KEY)||{wins:0,done:false};
+  if(rateState.done)return;
+  rateState.wins=(rateState.wins||0)+1;store.set(RATE_KEY,rateState);
+  const w=rateState.wins;
+  if(w>=5&&(w-5)%10===0)setTimeout(()=>iap('review'),2600);
+}
 
 const DEF={
   klondike:{name:'Klondike',blurb:'The classic. Build down in alternating colors and draw from the deck.',cols:7,
@@ -881,7 +894,7 @@ function render(o={}){
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function showWin(celebrate){
   const st=ST();
-  if(celebrate&&!D.assisted){confetti();haptic('win')}
+  if(celebrate&&!D.assisted){confetti();haptic('win');countWinForRating()}
   $('#winTitle').textContent=D.assisted?'That’s one way':'Solved';
   $('#winStats').textContent=D.assisted?`SoliTrio won this ${DEF[G].name} hand in ${S.moves} moves. It doesn’t count toward your wins.`:`${DEF[G].name} in ${S.moves} moves, ${fmt(S.secs)}`;
   $('#winRecord').textContent=`Wins ${st.wins} · Streak ${st.streak} · Best ${st.best}`;
@@ -1202,6 +1215,7 @@ $('#subRestore').onclick=()=>{iap('restore')};
 $('#subManage').onclick=()=>{iap('manage')};
 $('#pwCode').onclick=()=>{if(!payBusy)iap('redeem')};
 $('#subCode').onclick=()=>{iap('redeem')};
+$('#subRate').onclick=()=>{if(!rateState)rateState=store.get(RATE_KEY)||{wins:0,done:false};rateState.done=true;store.set(RATE_KEY,rateState);iap('rateStore')};
 if(ANDROID){/* Google Play has no offer codes like SAVE3FOR2026, so hide those buttons. */
   [$('#subCode'),$('#pwCode')].forEach(b=>{if(b){b.hidden=true;const s=b.previousElementSibling;if(s&&s.tagName==='SPAN')s.hidden=true}})}
 /* Android back button: close the open sheet, if any (the paywall stays). */
